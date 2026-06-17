@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YaoYao Ops Dashboard</title>
+<style>
+  :root{
+    --ink:#0e1116;
+    --panel:#161b22;
+    --panel-2:#1c222b;
+    --line:#2a313c;
+    --gold:#d4a843;
+    --gold-soft:#8a6f33;
+    --text:#e8e6df;
+    --text-dim:#8b93a1;
+    --good:#5fae7a;
+    --warn:#d4a843;
+    --bad:#c75450;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--text);
+    font-family:'Söhne',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    line-height:1.4;
+    padding-bottom:60px;
+  }
+  .num{font-family:'IBM Plex Mono','SF Mono',Consolas,monospace;}
+
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:18px 28px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#11151b,#0e1116);
+    position:sticky;
+    top:0;
+    z-index:50;
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{
+    width:34px;height:34px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #2c2c2c, #050505 70%);
+    border:1px solid var(--gold-soft);
+    position:relative;
+    flex-shrink:0;
+  }
+  .brand-mark::after{
+    content:'';
+    position:absolute;
+    top:7px;left:7px;
+    width:7px;height:7px;
+    border-radius:50%;
+    background:var(--gold);
+    box-shadow:0 0 6px var(--gold);
+  }
+  .brand-text{display:flex;flex-direction:column;}
+  .brand-text .cn{font-size:11px;color:var(--text-dim);letter-spacing:.05em;}
+  .brand-text .en{font-size:15px;font-weight:600;letter-spacing:.08em;color:var(--text);}
+  .shift-info{display:flex;align-items:center;gap:18px;font-size:13px;color:var(--text-dim);}
+  .date-pill{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    padding:6px 12px;
+    border-radius:20px;
+    color:var(--text);
+    font-size:13px;
+  }
+  .day-progress{
+    display:flex;align-items:center;gap:8px;
+  }
+  .day-progress .track{
+    width:90px;height:6px;background:var(--line);border-radius:4px;overflow:hidden;
+  }
+  .day-progress .fill{
+    height:100%;background:var(--gold);transition:width .4s ease;
+  }
+
+  main{
+    max-width:1180px;
+    margin:0 auto;
+    padding:28px;
+  }
+
+  .lead{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:22px;
+    border-bottom:1px solid var(--line);
+    padding-bottom:14px;
+  }
+  .lead h1{font-size:20px;margin:0;font-weight:600;}
+  .lead .sub{color:var(--text-dim);font-size:13px;margin-top:4px;}
+  .end-shift-btn{
+    background:transparent;
+    border:1px solid var(--gold-soft);
+    color:var(--gold);
+    padding:9px 16px;
+    border-radius:8px;
+    font-size:13px;
+    cursor:pointer;
+    transition:background .15s;
+  }
+  .end-shift-btn:hover{background:rgba(212,168,67,.1);}
+
+  /* Metrics row */
+  .metrics{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:14px;
+    margin-bottom:28px;
+  }
+  .metric-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px 18px;
+  }
+  .metric-card label{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--text-dim);
+    display:block;
+    margin-bottom:8px;
+  }
+  .metric-card input{
+    width:100%;
+    background:transparent;
+    border:none;
+    color:var(--text);
+    font-size:26px;
+    font-weight:600;
+    padding:0;
+    outline:none;
+  }
+  .metric-card input::placeholder{color:#3a4250;}
+  .metric-card .unit{font-size:13px;color:var(--text-dim);margin-left:4px;}
+  .metric-card .threshold{font-size:11px;margin-top:6px;color:var(--text-dim);}
+  .metric-card.status-good{border-color:rgba(95,174,122,.4);}
+  .metric-card.status-warn{border-color:rgba(212,168,67,.4);}
+  .metric-card.status-bad{border-color:rgba(199,84,80,.5);}
+
+  /* Section structure */
+  .section{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    margin-bottom:18px;
+    overflow:hidden;
+  }
+  .section-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 20px;
+    border-bottom:1px solid var(--line);
+    background:var(--panel-2);
+  }
+  .section-head .title-group{display:flex;align-items:center;gap:10px;}
+  .section-head .idx{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--gold-soft);
+    border:1px solid var(--gold-soft);
+    border-radius:4px;
+    padding:1px 6px;
+  }
+  .section-head h2{font-size:14.5px;margin:0;font-weight:600;}
+  .section-head .count{font-size:12px;color:var(--text-dim);}
+  .section-body{padding:16px 20px;}
+
+  /* RR / generic case table */
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th{
+    text-align:left;
+    color:var(--text-dim);
+    font-weight:500;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    padding:6px 8px;
+    border-bottom:1px solid var(--line);
+  }
+  td{padding:7px 8px;border-bottom:1px solid #1d232c;vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  td input, td select{
+    width:100%;
+    background:var(--ink);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:6px;
+    padding:6px 8px;
+    font-size:13px;
+    outline:none;
+  }
+  td input:focus, td select:focus{border-color:var(--gold-soft);}
+  .row-actions{display:flex;gap:6px;}
+  .icon-btn{
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--text-dim);
+    border-radius:6px;
+    width:28px;height:28px;
+    cursor:pointer;
+    font-size:14px;
+    line-height:1;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .icon-btn:hover{color:var(--bad);border-color:var(--bad);}
+  .add-row-btn{
+    margin-top:10px;
+    background:transparent;
+    border:1px dashed var(--line);
+    color:var(--text-dim);
+    padding:8px 14px;
+    border-radius:8px;
+    font-size:13px;
+    cursor:pointer;
+    width:100%;
+    text-align:left;
+  }
+  .add-row-btn:hover{border-color:var(--gold-soft);color:var(--gold);}
+
+  select.status-select option{background:var(--panel);}
+  .badge{
+    display:inline-block;
+    padding:2px 9px;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:600;
+  }
+  .badge-open{background:rgba(199,84,80,.18);color:#e08a87;}
+  .badge-progress{background:rgba(212,168,67,.18);color:#e3c170;}
+  .badge-done{background:rgba(95,174,122,.18);color:#8fcca4;}
+
+  /* Checklist */
+  .checklist{display:flex;flex-direction:column;gap:0;}
+  .check-item{
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    padding:11px 4px;
+    border-bottom:1px solid #1d232c;
+  }
+  .check-item:last-child{border-bottom:none;}
+  .check-item input[type="checkbox"]{
+    appearance:none;
+    width:19px;height:19px;
+    border:1.5px solid var(--gold-soft);
+    border-radius:5px;
+    flex-shrink:0;
+    margin-top:1px;
+    cursor:pointer;
+    position:relative;
+    background:var(--ink);
+  }
+  .check-item input[type="checkbox"]:checked{
+    background:var(--gold);
+    border-color:var(--gold);
+  }
+  .check-item input[type="checkbox"]:checked::after{
+    content:'✓';
+    position:absolute;
+    top:-3px;left:3px;
+    font-size:13px;
+    color:#1a1305;
+    font-weight:700;
+  }
+  .check-item label{
+    font-size:14px;
+    cursor:pointer;
+    flex:1;
+  }
+  .check-item.done label{color:var(--text-dim);text-decoration:line-through;}
+  .check-progress{
+    font-size:12px;
+    color:var(--text-dim);
+  }
+
+  /* Notes / CSAT feedback */
+  textarea{
+    width:100%;
+    background:var(--ink);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:8px;
+    padding:10px 12px;
+    font-size:13.5px;
+    resize:vertical;
+    min-height:64px;
+    outline:none;
+    font-family:inherit;
+  }
+  textarea:focus{border-color:var(--gold-soft);}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .field-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin-bottom:6px;display:block;}
+
+  footer{
+    text-align:center;
+    color:var(--text-dim);
+    font-size:12px;
+    padding:30px 20px 10px;
+  }
+  footer a{color:var(--gold-soft);text-decoration:none;}
+
+  @media (max-width:760px){
+    .metrics{grid-template-columns:repeat(2,1fr);}
+    .two-col{grid-template-columns:1fr;}
+    header{flex-direction:column;gap:10px;align-items:flex-start;}
+    main{padding:16px;}
+    table, thead, tbody, th, td, tr{display:block;}
+    thead{display:none;}
+    tr{border:1px solid var(--line);border-radius:8px;margin-bottom:10px;padding:8px;}
+    td{border-bottom:none;display:flex;flex-direction:column;gap:4px;padding:6px 4px;}
+    td::before{content:attr(data-label);font-size:10px;color:var(--text-dim);text-transform:uppercase;}
+  }
+
+  .toast{
+    position:fixed;
+    bottom:24px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--panel-2);
+    border:1px solid var(--gold-soft);
+    color:var(--text);
+    padding:10px 20px;
+    border-radius:8px;
+    font-size:13px;
+    opacity:0;
+    transition:all .25s ease;
+    pointer-events:none;
+    z-index:200;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  :focus-visible{outline:2px solid var(--gold);outline-offset:1px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <div class="brand-text">
+      <span class="en">YAOYAO</span>
+      <span class="cn">曜曜科技 · Shift Ops Dashboard</span>
+    </div>
+  </div>
+  <div class="shift-info">
+    <div class="day-progress">
+      <span id="checklistRatio">0/8 done</span>
+      <div class="track"><div class="fill" id="checklistFill" style="width:0%"></div></div>
+    </div>
+    <span class="date-pill" id="todayDate">—</span>
+  </div>
+</header>
+
+<main>
+
+  <div class="lead">
+    <div>
+      <h1>Daily Shift Board</h1>
+      <div class="sub">Saved automatically to this browser · clear local data anytime from the button below</div>
+    </div>
+    <button class="end-shift-btn" id="endShiftBtn">End shift &amp; archive day</button>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metrics" id="metricsRow">
+    <div class="metric-card" id="card-response">
+      <label>Avg Response Time</label>
+      <input type="text" id="metric-response" inputmode="decimal" placeholder="0.0">
+      <span class="unit">min</span>
+      <div class="threshold">Target ≤ 5 min</div>
+    </div>
+    <div class="metric-card" id="card-csat">
+      <label>CSAT</label>
+      <input type="text" id="metric-csat" inputmode="decimal" placeholder="0.0">
+      <span class="unit">/ 5</span>
+      <div class="threshold">Target ≥ 4.5</div>
+    </div>
+    <div class="metric-card" id="card-conversion">
+      <label>Conversion Rate</label>
+      <input type="text" id="metric-conversion" inputmode="decimal" placeholder="0">
+      <span class="unit">%</span>
+      <div class="threshold">Target ≥ 20%</div>
+    </div>
+    <div class="metric-card" id="card-rating">
+      <label>Rating Score</label>
+      <input type="text" id="metric-rating" inputmode="decimal" placeholder="0.0">
+      <span class="unit">/ 5</span>
+      <div class="threshold">Target ≥ 4.7</div>
+    </div>
+  </div>
+
+  <!-- 1. RR CASES -->
+  <div class="section">
+    <div class="section-head">
+      <div class="title-group">
+        <span class="idx">01</span>
+        <h2>Return / Refund (RR) Cases</h2>
+      </div>
+      <span class="count" id="rrCount">0 open</span>
+    </div>
+    <div class="section-body">
+      <table>
+        <thead>
+          <tr><th style="width:14%">Platform</th><th style="width:14%">Case ID</th><th>Issue</th><th style="width:16%">Status</th><th style="width:16%">Follow-up by</th><th style="width:60px"></th></tr>
+        </thead>
+        <tbody id="rrTableBody"></tbody>
+      </table>
+      <button class="add-row-btn" id="addRrRow">+ Add RR case</button>
+    </div>
+  </div>
+
+  <!-- 3. CSAT FEEDBACK / ROOT CAUSE -->
+  <div class="section">
+    <div class="section-head">
+      <div class="title-group">
+        <span class="idx">02</span>
+        <h2>Negative CSAT — Root Cause Log</h2>
+      </div>
+      <span class="count" id="csatCount">0 logged</span>
+    </div>
+    <div class="section-body">
+      <table>
+        <thead>
+          <tr><th style="width:18%">Customer / Order</th><th style="width:14%">Rating</th><th>Root cause</th><th style="width:16%">Action taken</th><th style="width:60px"></th></tr>
+        </thead>
+        <tbody id="csatTableBody"></tbody>
+      </table>
+      <button class="add-row-btn" id="addCsatRow">+ Log negative CSAT</button>
+    </div>
+  </div>
+
+  <!-- 4. PENDING APPEALS -->
+  <div class="section">
+    <div class="section-head">
+      <div class="title-group">
+        <span class="idx">03</span>
+        <h2>Pending Appeals</h2>
+      </div>
+      <span class="count" id="appealCount">0 pending</span>
+    </div>
+    <div class="section-body">
+      <table>
+        <thead>
+          <tr><th style="width:16%">Ticket ID</th><th>Reason</th><th style="width:16%">Submitted</th><th style="width:16%">Status</th><th style="width:60px"></th></tr>
+        </thead>
+        <tbody id="appealTableBody"></tbody>
+      </table>
+      <button class="add-row-btn" id="addAppealRow">+ Add appeal</button>
+    </div>
+  </div>
+
+  <!-- 5. NEGATIVE REVIEWS / NRR -->
+  <div class="section">
+    <div class="section-head">
+      <div class="title-group">
+        <span class="idx">04</span>
+        <h2>Negative Reviews (NR) &amp; NRR Recovery</h2>
+      </div>
+      <span class="count" id="nrCount">0 tracked</span>
+    </div>
+    <div class="section-body">
+      <table>
+        <thead>
+          <tr><th style="width:14%">Platform</th><th>Review snippet</th><th style="width:18%">Recovery action</th><th style="width:14%">NRR status</th><th style="width:60px"></th></tr>
+        </thead>
+        <tbody id="nrTableBody"></tbody>
+      </table>
+      <button class="add-row-btn" id="addNrRow">+ Add negative review</button>
+    </div>
+  </div>
+
+  <!-- 6. CANCELLATION / OPERATOR GROUP -->
+  <div class="section">
+    <div class="section-head">
+      <div class="title-group">
+        <span class="idx">05</span>
+        <h2>Cancellations &amp; Operator Group Tasks</h2>
+      </div>
+      <span class="count" id="cancelCount">0 open</span>
+    </div>
+    <div class="section-body">
+      <table>
+        <thead>
+          <tr><th style="width:16%">Order / Task ID</th><th>Description</th><th style="width:16%">Assigned to</th><th style="width:14%">Status</th><th style="width:60px"></th></tr>
+        </thead>
+        <tbody id="cancelTableBody"></tbody>
+      </table>
+      <button class="add-row-btn" id="addCancelRow">+ Add task</button>
+    </div>
+  </div>
+
+  <!-- 7 + 8 combined: checklist -->
+  <div class="section">
+    <div class="section-head">
+      <div class="title-group">
+        <span class="idx">06</span>
+        <h2>End-of-Shift Checklist</h2>
+      </div>
+      <span class="check-progress" id="checklistRatio2">0 / 8 complete</span>
+    </div>
+    <div class="section-body">
+      <div class="checklist" id="checklistBody"></div>
+    </div>
+  </div>
+
+  <!-- Chat quality notes -->
+  <div class="section">
+    <div class="section-head">
+      <div class="title-group">
+        <span class="idx">07</span>
+        <h2>Chat Quality Notes</h2>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="two-col">
+        <div>
+          <span class="field-label">Issues spotted today</span>
+          <textarea id="chatIssues" placeholder="e.g. wrong sizing info given on Shopee chat, double-check SOP doc..."></textarea>
+        </div>
+        <div>
+          <span class="field-label">Reminders for next shift</span>
+          <textarea id="shiftHandoff" placeholder="e.g. RR-2291 waiting on warehouse photo, follow up tomorrow AM..."></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  YaoYao 曜曜科技 · Internal tool · Data stored locally in this browser only · <a href="#" id="clearDataLink">clear all data</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'yaoyao_dashboard_v1';
+
+const defaultState = {
+  date: '',
+  metrics: { response:'', csat:'', conversion:'', rating:'' },
+  rr: [],
+  csat: [],
+  appeals: [],
+  nr: [],
+  cancel: [],
+  checklist: [
+    { text: 'Check RR cases on all platforms regularly and ensure timely follow-up.', done:false },
+    { text: 'Monitor daily performance data: Response Time, CSAT, Conversion Rate, Rating Rate.', done:false },
+    { text: 'Review CSAT feedback and identify the root cause of any negative ratings.', done:false },
+    { text: 'Check pending appeals in the ticket system and follow up promptly.', done:false },
+    { text: 'Follow up on Negative Reviews (NR) and maximize NRR recovery opportunities.', done:false },
+    { text: 'Monitor Cancellation and Operator Group tasks to ensure completion.', done:false },
+    { text: 'Maintain good chat quality and provide accurate information to customers.', done:false },
+    { text: 'Double-check tasks before the end of each shift to avoid missed cases.', done:false },
+  ],
+  chatIssues:'',
+  shiftHandoff:''
+};
+
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return structuredClone(defaultState);
+    const parsed = JSON.parse(raw);
+    // make sure checklist always has all 8 items even if old data is shorter
+    if(!parsed.checklist || parsed.checklist.length < 8){
+      parsed.checklist = structuredClone(defaultState.checklist);
+    }
+    return Object.assign(structuredClone(defaultState), parsed);
+  }catch(e){
+    return structuredClone(defaultState);
+  }
+}
+
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function uid(){
+  return Math.random().toString(36).slice(2,9);
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* ---------- DATE ---------- */
+function renderDate(){
+  const d = new Date();
+  const opts = { weekday:'short', year:'numeric', month:'short', day:'numeric' };
+  document.getElementById('todayDate').textContent = d.toLocaleDateString(undefined, opts);
+  if(!state.date) state.date = d.toISOString().slice(0,10);
+}
+
+/* ---------- METRICS ---------- */
+const metricConfig = {
+  response:   { id:'metric-response',   cardId:'card-response',   good:(v)=>v<=5,  warn:(v)=>v<=8 },
+  csat:       { id:'metric-csat',       cardId:'card-csat',       good:(v)=>v>=4.5,warn:(v)=>v>=4.0 },
+  conversion: { id:'metric-conversion', cardId:'card-conversion', good:(v)=>v>=20, warn:(v)=>v>=12 },
+  rating:     { id:'metric-rating',     cardId:'card-rating',     good:(v)=>v>=4.7,warn:(v)=>v>=4.3 },
+};
+
+function renderMetrics(){
+  Object.entries(metricConfig).forEach(([key, cfg])=>{
+    const input = document.getElementById(cfg.id);
+    input.value = state.metrics[key] || '';
+    updateMetricStatus(key);
+  });
+}
+
+function updateMetricStatus(key){
+  const cfg = metricConfig[key];
+  const card = document.getElementById(cfg.cardId);
+  const val = parseFloat(state.metrics[key]);
+  card.classList.remove('status-good','status-warn','status-bad');
+  if(isNaN(val) || state.metrics[key] === ''){ return; }
+  if(cfg.good(val)) card.classList.add('status-good');
+  else if(cfg.warn(val)) card.classList.add('status-warn');
+  else card.classList.add('status-bad');
+}
+
+Object.entries(metricConfig).forEach(([key, cfg])=>{
+  document.addEventListener('DOMContentLoaded', ()=>{
+    const input = document.getElementById(cfg.id);
+    input.addEventListener('input', ()=>{
+      state.metrics[key] = input.value;
+      updateMetricStatus(key);
+      saveState();
+    });
+  });
+});
+
+/* ---------- GENERIC TABLE BUILDER ---------- */
+/*
+  config: {
+    bodyId, stateKey, countId, countLabel(fn),
+    columns: [ {key, label, type: 'text'|'select', options, placeholder} ]
+  }
+*/
+function buildTableRenderer(config){
+  function render(){
+    const tbody = document.getElementById(config.bodyId);
+    tbody.innerHTML = '';
+    const list = state[config.stateKey];
+    list.forEach(row => {
+      const tr = document.createElement('tr');
+      config.columns.forEach(col=>{
+        const td = document.createElement('td');
+        td.setAttribute('data-label', col.label);
+        if(col.type === 'select'){
+          const select = document.createElement('select');
+          select.className = 'status-select';
+          col.options.forEach(opt=>{
+            const o = document.createElement('option');
+            o.value = opt; o.textContent = opt;
+            if(row[col.key] === opt) o.selected = true;
+            select.appendChild(o);
+          });
+          select.addEventListener('change', ()=>{
+            row[col.key] = select.value;
+            saveState();
+            updateCount();
+          });
+          td.appendChild(select);
+        } else {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.placeholder = col.placeholder || '';
+          input.value = row[col.key] || '';
+          input.addEventListener('input', ()=>{
+            row[col.key] = input.value;
+            saveState();
+          });
+          td.appendChild(input);
+        }
+        tr.appendChild(td);
+      });
+      // delete button
+      const tdActions = document.createElement('td');
+      tdActions.setAttribute('data-label','');
+      const wrap = document.createElement('div');
+      wrap.className = 'row-actions';
+      const delBtn = document.createElement('button');
+      delBtn.className = 'icon-btn';
+      delBtn.innerHTML = '✕';
+      delBtn.title = 'Remove row';
+      delBtn.addEventListener('click', ()=>{
+        const idx = list.indexOf(row);
+        if(idx > -1) list.splice(idx,1);
+        saveState();
+        render();
+        updateCount();
+      });
+      wrap.appendChild(delBtn);
+      tdActions.appendChild(wrap);
+      tr.appendChild(tdActions);
+
+      tbody.appendChild(tr);
+    });
+    updateCount();
+  }
+
+  function updateCount(){
+    if(!config.countId) return;
+    const list = state[config.stateKey];
+    const el = document.getElementById(config.countId);
+    el.textContent = config.countLabel(list);
+  }
+
+  function addRow(defaults){
+    state[config.stateKey].push(Object.assign({ id: uid() }, defaults));
+    saveState();
+    render();
+  }
+
+  return { render, addRow, updateCount };
+}
+
+const rrTable = buildTableRenderer({
+  bodyId:'rrTableBody', stateKey:'rr', countId:'rrCount',
+  countLabel:(list)=>{
+    const open = list.filter(r=>r.status !== 'Resolved').length;
+    return `${open} open · ${list.length} total`;
+  },
+  columns:[
+    { key:'platform', label:'Platform', type:'text', placeholder:'Shopee / TikTok / Lazada...' },
+    { key:'caseId', label:'Case ID', type:'text', placeholder:'#RR-1234' },
+    { key:'issue', label:'Issue', type:'text', placeholder:'Reason for return/refund' },
+    { key:'status', label:'Status', type:'select', options:['Open','In Progress','Resolved'] },
+    { key:'followUp', label:'Follow-up by', type:'text', placeholder:'Today 6pm / tomorrow AM' },
+  ]
+});
+
+const csatTable = buildTableRenderer({
+  bodyId:'csatTableBody', stateKey:'csat', countId:'csatCount',
+  countLabel:(list)=>`${list.length} logged`,
+  columns:[
+    { key:'customer', label:'Customer / Order', type:'text', placeholder:'Order #1029' },
+    { key:'rating', label:'Rating', type:'text', placeholder:'1-5' },
+    { key:'cause', label:'Root cause', type:'text', placeholder:'Late delivery, wrong item...' },
+    { key:'action', label:'Action taken', type:'text', placeholder:'Refund offered, escalated...' },
+  ]
+});
+
+const appealTable = buildTableRenderer({
+  bodyId:'appealTableBody', stateKey:'appeals', countId:'appealCount',
+  countLabel:(list)=>{
+    const pending = list.filter(r=>r.status !== 'Resolved').length;
+    return `${pending} pending`;
+  },
+  columns:[
+    { key:'ticketId', label:'Ticket ID', type:'text', placeholder:'#APL-552' },
+    { key:'reason', label:'Reason', type:'text', placeholder:'Appeal reason' },
+    { key:'submitted', label:'Submitted', type:'text', placeholder:'Date/time' },
+    { key:'status', label:'Status', type:'select', options:['Pending','In Review','Resolved'] },
+  ]
+});
+
+const nrTable = buildTableRenderer({
+  bodyId:'nrTableBody', stateKey:'nr', countId:'nrCount',
+  countLabel:(list)=>`${list.length} tracked`,
+  columns:[
+    { key:'platform', label:'Platform', type:'text', placeholder:'Google / Shopee / IG...' },
+    { key:'snippet', label:'Review snippet', type:'text', placeholder:'Short summary of complaint' },
+    { key:'recovery', label:'Recovery action', type:'text', placeholder:'Replied, offered fix...' },
+    { key:'nrrStatus', label:'NRR status', type:'select', options:['Not started','In progress','Recovered','Not recoverable'] },
+  ]
+});
+
+const cancelTable = buildTableRenderer({
+  bodyId:'cancelTableBody', stateKey:'cancel', countId:'cancelCount',
+  countLabel:(list)=>{
+    const open = list.filter(r=>r.status !== 'Done').length;
+    return `${open} open`;
+  },
+  columns:[
+    { key:'taskId', label:'Order / Task ID', type:'text', placeholder:'#ORD-991' },
+    { key:'description', label:'Description', type:'text', placeholder:'Cancellation reason / task detail' },
+    { key:'assignee', label:'Assigned to', type:'text', placeholder:'Operator name' },
+    { key:'status', label:'Status', type:'select', options:['Open','In Progress','Done'] },
+  ]
+});
+
+document.getElementById('addRrRow').addEventListener('click', ()=>rrTable.addRow({platform:'',caseId:'',issue:'',status:'Open',followUp:''}));
+document.getElementById('addCsatRow').addEventListener('click', ()=>csatTable.addRow({customer:'',rating:'',cause:'',action:''}));
+document.getElementById('addAppealRow').addEventListener('click', ()=>appealTable.addRow({ticketId:'',reason:'',submitted:'',status:'Pending'}));
+document.getElementById('addNrRow').addEventListener('click', ()=>nrTable.addRow({platform:'',snippet:'',recovery:'',nrrStatus:'Not started'}));
+document.getElementById('addCancelRow').addEventListener('click', ()=>cancelTable.addRow({taskId:'',description:'',assignee:'',status:'Open'}));
+
+/* ---------- CHECKLIST ---------- */
+function renderChecklist(){
+  const body = document.getElementById('checklistBody');
+  body.innerHTML = '';
+  state.checklist.forEach((item, i)=>{
+    const div = document.createElement('div');
+    div.className = 'check-item' + (item.done ? ' done' : '');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = 'chk-'+i;
+    cb.checked = item.done;
+    cb.addEventListener('change', ()=>{
+      item.done = cb.checked;
+      div.classList.toggle('done', cb.checked);
+      saveState();
+      updateChecklistRatio();
+    });
+    const label = document.createElement('label');
+    label.setAttribute('for','chk-'+i);
+    label.textContent = item.text;
+    div.appendChild(cb);
+    div.appendChild(label);
+    body.appendChild(div);
+  });
+  updateChecklistRatio();
+}
+
+function updateChecklistRatio(){
+  const total = state.checklist.length;
+  const done = state.checklist.filter(i=>i.done).length;
+  document.getElementById('checklistRatio').textContent = `${done}/${total} done`;
+  document.getElementById('checklistRatio2').textContent = `${done} / ${total} complete`;
+  document.getElementById('checklistFill').style.width = (total ? (done/total*100) : 0) + '%';
+}
+
+/* ---------- NOTES ---------- */
+function renderNotes(){
+  document.getElementById('chatIssues').value = state.chatIssues || '';
+  document.getElementById('shiftHandoff').value = state.shiftHandoff || '';
+}
+document.getElementById('chatIssues').addEventListener('input', (e)=>{
+  state.chatIssues = e.target.value; saveState();
+});
+document.getElementById('shiftHandoff').addEventListener('input', (e)=>{
+  state.shiftHandoff = e.target.value; saveState();
+});
+
+/* ---------- END SHIFT / ARCHIVE ---------- */
+document.getElementById('endShiftBtn').addEventListener('click', ()=>{
+  const archiveKey = 'yaoyao_archive_' + (state.date || new Date().toISOString().slice(0,10));
+  localStorage.setItem(archiveKey, JSON.stringify(state));
+  showToast('Day archived locally. Starting a fresh checklist — your tables stay as-is.');
+  // reset only the checklist + notes for a new shift, keep open case tables intact
+  state.checklist = structuredClone(defaultState.checklist);
+  state.chatIssues = '';
+  state.shiftHandoff = '';
+  state.date = new Date().toISOString().slice(0,10);
+  saveState();
+  renderChecklist();
+  renderNotes();
+});
+
+/* ---------- CLEAR ALL DATA ---------- */
+document.getElementById('clearDataLink').addEventListener('click', (e)=>{
+  e.preventDefault();
+  if(confirm('This will erase all dashboard data stored in this browser. Continue?')){
+    localStorage.removeItem(STORAGE_KEY);
+    state = structuredClone(defaultState);
+    renderAll();
+    showToast('All data cleared.');
+  }
+});
+
+/* ---------- INIT ---------- */
+function renderAll(){
+  renderDate();
+  renderMetrics();
+  rrTable.render();
+  csatTable.render();
+  appealTable.render();
+  nrTable.render();
+  cancelTable.render();
+  renderChecklist();
+  renderNotes();
+  saveState();
+}
+
+renderAll();
+</script>
+
+</body>
+</html>
