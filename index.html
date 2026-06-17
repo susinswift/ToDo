@@ -378,13 +378,13 @@
       <label>Avg Response Time</label>
       <input type="text" id="metric-response" inputmode="decimal" placeholder="0.0">
       <span class="unit">min</span>
-      <div class="threshold">Target ≤ 5 min</div>
+      <div class="threshold">Target ≤ 20s</div>
     </div>
     <div class="metric-card" id="card-csat">
       <label>CSAT</label>
       <input type="text" id="metric-csat" inputmode="decimal" placeholder="0.0">
       <span class="unit">/ 5</span>
-      <div class="threshold">Target ≥ 4.5</div>
+      <div class="threshold">Target ≥96%</div>
     </div>
     <div class="metric-card" id="card-conversion">
       <label>Conversion Rate</label>
@@ -393,10 +393,10 @@
       <div class="threshold">Target ≥ 20%</div>
     </div>
     <div class="metric-card" id="card-rating">
-      <label>Rating Score</label>
+      <label>Rating Rate</label>
       <input type="text" id="metric-rating" inputmode="decimal" placeholder="0.0">
       <span class="unit">/ 5</span>
-      <div class="threshold">Target ≥ 4.7</div>
+      <div class="threshold">Target ≥16% </div>
     </div>
   </div>
 
@@ -417,26 +417,6 @@
         <tbody id="rrTableBody"></tbody>
       </table>
       <button class="add-row-btn" id="addRrRow">+ Add RR case</button>
-    </div>
-  </div>
-
-  <!-- 3. CSAT FEEDBACK / ROOT CAUSE -->
-  <div class="section">
-    <div class="section-head">
-      <div class="title-group">
-        <span class="idx">02</span>
-        <h2>Negative CSAT — Root Cause Log</h2>
-      </div>
-      <span class="count" id="csatCount">0 logged</span>
-    </div>
-    <div class="section-body">
-      <table>
-        <thead>
-          <tr><th style="width:18%">Customer / Order</th><th style="width:14%">Rating</th><th>Root cause</th><th style="width:16%">Action taken</th><th style="width:60px"></th></tr>
-        </thead>
-        <tbody id="csatTableBody"></tbody>
-      </table>
-      <button class="add-row-btn" id="addCsatRow">+ Log negative CSAT</button>
     </div>
   </div>
 
